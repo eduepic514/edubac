@@ -46,6 +46,7 @@ router.get("/sitemap.xml", async (_req, res) => {
       "/faq",
       "/privacy",
       "/terms",
+      "/disclaimer",
     ];
 
     staticPages.forEach((path) => {
