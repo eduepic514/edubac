@@ -1,5 +1,6 @@
 const router = require("express").Router();
 const Blog = require("../models/Blog");
+const Category = require("../models/Category");
 const { SUPPORTED_LANGUAGES } = require("../config/env");
 
 // Your canonical frontend domain
@@ -31,7 +32,7 @@ router.get("/sitemap.xml", async (_req, res) => {
     const blogs = await Blog.find({
       status: "published",
     })
-      .select("translations updatedAt createdAt")
+      .select("translations updatedAt createdAt category")
       .sort({ updatedAt: -1 });
 
     const urls = [];
@@ -58,6 +59,24 @@ router.get("/sitemap.xml", async (_req, res) => {
         </url>
       `);
     });
+
+    // Category pages that have at least one published article
+    const categoryIds = [
+      ...new Set(blogs.map((b) => String(b.category || "")).filter(Boolean)),
+    ];
+    if (categoryIds.length) {
+      const categories = await Category.find({ _id: { $in: categoryIds } }).select("slug updatedAt");
+      for (const cat of categories) {
+        if (!cat.slug) continue;
+        urls.push(`
+        <url>
+          <loc>${escapeXML(`${SITE_URL}/category/${encodeSlug(cat.slug)}`)}</loc>
+          <changefreq>weekly</changefreq>
+          <priority>0.7</priority>
+        </url>
+      `);
+      }
+    }
 
     // Published blog articles
     for (const blog of blogs) {
