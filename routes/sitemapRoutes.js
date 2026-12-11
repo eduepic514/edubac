@@ -165,6 +165,8 @@ router.get("/sitemap.xml", async (_req, res) => {
 router.get("/robots.txt", (_req, res) => {
   const robots = `User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /search
 
 Sitemap: ${SITE_URL}/sitemap.xml
 `;
