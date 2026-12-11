@@ -56,6 +56,11 @@ app.use(
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
+// --- SEO endpoints (served at root, not versioned) ---
+// Registered before the rate limiter so search engine crawlers (which reach us
+// through Vercel's shared proxy IPs) never get a 429 for the sitemap.
+app.use("/", sitemapRoutes); // exposes /sitemap.xml, /robots.txt, /rss.xml
+
 app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -77,8 +82,6 @@ app.use("/api/v1/comments", commentRoutes);
 app.use("/api/v1/newsletter", newsletterRoutes);
 app.use("/api/v1/contact", contactRoutes);
 
-// --- SEO endpoints (served at root, not versioned) ---
-app.use("/", sitemapRoutes); // exposes /sitemap.xml, /robots.txt, /rss.xml
 
 // --- Health Check ---
 app.get("/health", (_req, res) =>
