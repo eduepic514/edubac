@@ -373,6 +373,17 @@ const { successResponse } = require("../utils/apiResponse");
 const asyncHandler = require("../middlewares/asyncHandler");
 const mongoose = require("mongoose");
 
+/** Returns true if another blog (other than excludeId) already uses this English slug */
+const slugTaken = async (slug, excludeId) => {
+  if (!slug) return false;
+  const Blog = require("../models/Blog");
+  const query = { "translations.en.slug": slug };
+  if (excludeId && mongoose.Types.ObjectId.isValid(excludeId)) {
+    query._id = { $ne: excludeId };
+  }
+  return Boolean(await Blog.exists(query));
+};
+
 /** Convert Mongoose doc / Map translations into plain JSON-safe object */
 const toPlainBlog = (blog) => {
   if (!blog) return null;
@@ -595,6 +606,13 @@ exports.createBlog = asyncHandler(async (req, res) => {
         .replace(/^-+|-+$/g, "");
     }
 
+    if (await slugTaken(finalSlug)) {
+      return res.status(409).json({
+        success: false,
+        message: `A post with the URL slug "${finalSlug}" already exists. Edit that post instead of publishing it again, or use a different slug.`,
+      });
+    }
+
     const isFeatured =
       featured === "true" || featured === true || featured === 1 || featured === "1";
 
@@ -697,6 +715,12 @@ exports.updateBlog = asyncHandler(async (req, res) => {
           .replace(/^-+|-+$/g, "");
       }
       if (finalVideoUrl) en.videoUrl = finalVideoUrl;
+      if (en.slug && (await slugTaken(en.slug, id))) {
+        return res.status(409).json({
+          success: false,
+          message: `Another post already uses the URL slug "${en.slug}". Choose a different slug.`,
+        });
+      }
     }
 
     const blogData = {
